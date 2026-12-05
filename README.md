@@ -19,6 +19,9 @@ are no models, textures, libraries or build step.
 - **Living motion** - every point drifts on a flow field, the petals breathe, and the hair
   strokes shimmer. Planting plays a bottom-up grow-in. The garden itself is a fixed scene: it
   does not rotate.
+- **Sharing** - the picks and the signboard message live in the address itself
+  (`#g=6,16,29,60&s=hello`), so **Share link** copies a URL that replants the same garden
+  wherever it is opened, with no server and no account.
 
 | Key | Action |
 | --- | --- |
@@ -51,6 +54,12 @@ npx serve .
 A WebGL-capable browser is required. On machines without hardware acceleration (some virtual
 machines and remote desktops) the browser falls back to software rendering, which works but
 runs slowly with a full garden.
+
+Shared garden links only work for other people once the site itself is public: on
+`localhost` or `127.0.0.1` the link is private to that machine. Host this repository as a
+static site (for example on GitHub Pages or any static host) and a shared link then opens the
+same garden anywhere. The garden is rebuilt for the width of the window it is opened in, so a
+phone plants fewer, wider flowers than a desktop, around the same sign.
 
 ## A note on weight
 

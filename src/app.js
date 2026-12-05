@@ -29,6 +29,7 @@ const el = {
   gardenNote: document.getElementById('gardenNote'),
   gardenCount: document.getElementById('gardenCount'),
   gardenEdit: document.getElementById('gardenEdit'),
+  gardenShare: document.getElementById('gardenShare'),
   gardenBack: document.getElementById('gardenBack'),
   sign: document.getElementById('gardenSign'),
   signText: document.getElementById('gardenSignText'),
@@ -278,6 +279,73 @@ function showSign(on) {
   el.sign.setAttribute('aria-hidden', String(!(on && el.signInput.value.trim())));
 }
 
+// A garden lives in its link: the picks and the signboard message sit in the
+// hash, so the same URL plants the same garden wherever it is opened.
+function gardenHash(ids, text) {
+  return 'g=' + ids.join(',') + (text ? '&s=' + encodeURIComponent(text) : '');
+}
+
+function readGardenHash(h = location.hash) {
+  const body = h.replace(/^#/, '');
+  if (!body.startsWith('g=')) return null;
+  const q = new URLSearchParams(body);
+  const ids = [...new Set((q.get('g') || '').split(',')
+    .map(n => parseInt(n, 10))
+    .filter(n => Number.isInteger(n) && n >= 0 && n < N))]
+    .slice(0, MAX_PICK)
+    .sort((a, b) => a - b);
+  if (!ids.length) return null;
+  return { ids, text: (q.get('s') || '').slice(0, 60) };
+}
+
+function shareLink(ids, text) {
+  return location.href.split('#')[0] + '#' + gardenHash(ids, text);
+}
+
+let shareTimer = 0;
+
+function shareGarden() {
+  if (state.mode !== 'garden' || el.gardenShare.dataset.busy) return;
+  const ids = [...state.selection].sort((a, b) => a - b);
+  if (!ids.length) return;
+  const url = shareLink(ids, el.signInput.value.trim());
+  el.gardenShare.dataset.busy = '1';
+
+  const flash = label => {
+    el.gardenShare.textContent = label;
+    clearTimeout(shareTimer);
+    shareTimer = setTimeout(() => {
+      el.gardenShare.textContent = 'Share link';
+      delete el.gardenShare.dataset.busy;
+    }, 2600);
+  };
+
+  // the address bar already holds this garden, so it is the last resort
+  const addressBar = () => flash('Link in the address bar');
+
+  const copyInPage = () => {
+    try {
+      const box = document.createElement('textarea');
+      box.value = url;
+      box.setAttribute('readonly', '');
+      box.style.position = 'fixed';
+      box.style.opacity = '0';
+      document.body.appendChild(box);
+      box.select();
+      const ok = document.execCommand('copy');
+      box.remove();
+      if (ok) flash('Link copied');
+      else addressBar();
+    } catch { addressBar(); }
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => flash('Link copied'), copyInPage);
+  } else {
+    copyInPage();
+  }
+}
+
 // the bed is composed for the frame's aspect, so a resize re-plants it
 let resizeTimer = 0;
 function onResize() {
@@ -339,6 +407,7 @@ function exitGarden() {
   el.gardenNote.setAttribute('aria-hidden', 'true');
   showSign(false);
   loadGeometry(state.idx);
+  try { history.replaceState(null, '', '#' + (state.idx + 1)); } catch { /* noop */ }
 }
 
 let plantToken = 0;
@@ -357,6 +426,7 @@ function plantGarden() {
       const geo = gardenGeometry(ids, aspect, clear);
       state.mode = 'garden';
       state.gardenKey = key;
+      try { history.replaceState(null, '', '#' + gardenHash(ids, el.signInput.value.trim())); } catch { /* noop */ }
       closeIndex();
       setPlaying(false);
       document.body.classList.add('garden');
@@ -402,6 +472,7 @@ el.indexBtn.addEventListener('click', openIndex);
 el.close.addEventListener('click', closeIndex);
 el.index.addEventListener('click', e => { if (e.target === el.index) closeIndex(); });
 el.gardenBtn.addEventListener('click', openGardenPicker);
+el.gardenShare.addEventListener('click', shareGarden);
 el.selClear.addEventListener('click', clearPicks);
 el.selPlant.addEventListener('click', plantGarden);
 el.gardenEdit.addEventListener('click', openGardenPicker);
@@ -481,6 +552,15 @@ window.addEventListener('keydown', e => {
 
 window.addEventListener('resize', onResize);
 window.addEventListener('hashchange', () => {
+  const linked = readGardenHash();
+  if (linked) {
+    el.signInput.value = linked.text;
+    el.signText.textContent = linked.text;
+    clearPicks();
+    for (const i of linked.ids) togglePick(i);
+    if (state.mode !== 'garden' || state.gardenKey !== linked.ids.join(',')) plantGarden();
+    return;
+  }
   const n = parseInt(location.hash.replace('#', ''), 10);
   if (Number.isFinite(n) && n >= 1 && n <= N && n - 1 !== state.idx) show(n - 1);
 });
@@ -530,6 +610,7 @@ window.__flora = {
   renderer,
   buildGarden,
   plantGarden,
+  shareGarden,
   exitGarden,
   get points() { return renderer.geo ? renderer.geo.PTS.n : 0; },
 };
@@ -537,10 +618,19 @@ window.__flora = {
 buildCards();
 setupThumbObserver();
 
+const linked = readGardenHash();
 const hash = parseInt(location.hash.replace('#', ''), 10);
 const start = Number.isFinite(hash) && hash >= 1 && hash <= N ? hash - 1 : 0;
 loadGeometry(start);
 state.idx = start;
 state.growT = 0;
-try { history.replaceState(null, '', '#' + (start + 1)); } catch { /* noop */ }
+if (linked) {
+  el.signInput.value = linked.text;
+  el.signText.textContent = linked.text;
+  clearPicks();
+  for (const i of linked.ids) togglePick(i);
+  plantGarden();
+} else {
+  try { history.replaceState(null, '', '#' + (start + 1)); } catch { /* noop */ }
+}
 requestAnimationFrame(loop);
