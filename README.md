@@ -11,15 +11,18 @@ are no models, textures, libraries or build step.
 ```sh
 git clone https://github.com/iceyxsm/flowers-for-ya.git
 cd flowers-for-ya
+
+# needed to share the garden with anyone - one time only
+# (macOS; other systems: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
+brew install cloudflared
+
+# serves the garden and prints a public link - open it and press Share
 python3 share.py
 ```
 
-One thing has to be installed first:
-[cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
-(`brew install cloudflared` on macOS). `share.py` serves the site and opens a public tunnel,
-printing an address like `https://...trycloudflare.com`. Open that address, plant a garden and
-press **Share** - the link it copies opens the same garden for anyone, with nothing installed
-on their side.
+`share.py` prints an address like `https://...trycloudflare.com`. Open that address, plant a
+garden and press **Share** - the link it copies opens the same garden for anyone, with nothing
+installed on their side.
 
 To look at it locally without sharing, use a plain static server instead:
 
