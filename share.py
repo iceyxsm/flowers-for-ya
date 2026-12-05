@@ -8,25 +8,29 @@ every time the script starts again.
 
     python3 share.py
 
-Needs cloudflared on the PATH (no Cloudflare account is required):
-
-    macOS   brew install cloudflared
-    Linux   https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
+cloudflared is the only thing this needs. If it is missing, the script works
+out the system it is on (macOS, Linux or Windows), downloads the right build
+for this user and keeps it in the user cache - no account, no admin rights.
 """
 
 import argparse
 import functools
 import glob
 import os
+import platform
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import threading
+import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 TUNNEL_URL = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+RELEASES = "https://github.com/cloudflare/cloudflared/releases/latest/download/"
+MANUAL = "https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/"
 
 
 class PublicHandler(SimpleHTTPRequestHandler):
@@ -43,6 +47,82 @@ class PublicHandler(SimpleHTTPRequestHandler):
         return None
 
 
+def cache_dir():
+    if os.name == "nt":
+        return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Flora")
+    if sys.platform == "darwin":
+        return os.path.expanduser("~/Library/Caches/flora")
+    return os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "flora")
+
+
+def executable_name():
+    return "cloudflared.exe" if os.name == "nt" else "cloudflared"
+
+
+def release_asset():
+    """The file Cloudflare publishes for this system and CPU."""
+    machine = platform.machine().lower()
+    if os.name == "nt":
+        return "cloudflared-windows-amd64.exe" if machine in ("amd64", "x86_64") else "cloudflared-windows-386.exe"
+    if sys.platform == "darwin":
+        return "cloudflared-darwin-arm64.tgz" if machine in ("arm64", "aarch64") else "cloudflared-darwin-amd64.tgz"
+    if machine in ("arm64", "aarch64"):
+        return "cloudflared-linux-arm64"
+    if machine in ("armv7l", "armv6l", "arm"):
+        return "cloudflared-linux-arm"
+    return "cloudflared-linux-amd64"
+
+
+def install_cloudflared(target):
+    """Download cloudflared for this system into the user cache."""
+    asset = release_asset()
+    folder = os.path.dirname(target)
+    os.makedirs(folder, exist_ok=True)
+    part = os.path.join(folder, asset + ".part")
+    print(f"cloudflared is not installed - downloading {asset} for this machine...")
+
+    with urllib.request.urlopen(RELEASES + asset, timeout=120) as response, open(part, "wb") as out:
+        shutil.copyfileobj(response, out)
+
+    if asset.endswith(".tgz"):
+        # macOS ships the binary inside a tarball
+        with tarfile.open(part, "r:gz") as tar:
+            member = next(m for m in tar.getmembers() if m.name.endswith("cloudflared"))
+            member.name = os.path.basename(target)
+            tar.extract(member, folder)
+        os.remove(part)
+    else:
+        os.replace(part, target)
+
+    if os.name != "nt":
+        os.chmod(target, 0o755)
+
+    # a build that cannot even print its version is no use for a tunnel
+    check = subprocess.run([target, "--version"], capture_output=True, timeout=60)
+    if check.returncode != 0:
+        os.remove(target)
+        raise RuntimeError((check.stderr or check.stdout).decode(errors="replace").strip() or "downloaded build does not run")
+    print("cloudflared is ready.")
+    return target
+
+
+def find_cloudflared():
+    found = shutil.which("cloudflared")
+    if found:
+        return found
+    # this machine keeps it in the nix store instead of on the PATH
+    nix = sorted(glob.glob("/nix/store/*cloudflared*/bin/cloudflared"))
+    if nix:
+        return nix[-1]
+    local = os.path.join(cache_dir(), executable_name())
+    if os.path.isfile(local) and (os.name == "nt" or os.access(local, os.X_OK)):
+        return local
+    try:
+        return install_cloudflared(local)
+    except Exception as err:
+        sys.exit(f"could not download cloudflared: {err}\ninstall it yourself and run this again: {MANUAL}")
+
+
 def main():
     sys.stdout.reconfigure(line_buffering=True)
     parser = argparse.ArgumentParser(description="Serve the garden and make it reachable from anywhere.")
@@ -50,13 +130,7 @@ def main():
                         help="local port to serve on (default: 5176)")
     args = parser.parse_args()
 
-    cloudflared = shutil.which("cloudflared")
-    if not cloudflared:
-        # this machine keeps it in the nix store instead of on the PATH
-        matches = sorted(glob.glob("/nix/store/*cloudflared*/bin/cloudflared"))
-        cloudflared = matches[-1] if matches else None
-    if not cloudflared:
-        sys.exit("cloudflared is not installed - see the top of share.py for where to get it.")
+    cloudflared = find_cloudflared()
 
     handler = functools.partial(PublicHandler, directory=ROOT)
     try:

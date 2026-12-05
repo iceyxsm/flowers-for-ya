@@ -12,11 +12,9 @@ are no models, textures, libraries or build step.
 git clone https://github.com/iceyxsm/flowers-for-ya.git
 cd flowers-for-ya
 
-# needed to share the garden with anyone - one time only
-# (macOS; other systems: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
-brew install cloudflared
-
 # serves the garden and prints a public link - open it and press Share
+# (cloudflared, the tunnel tool, downloads itself on first run - macOS, Linux
+#  or Windows - into your user cache, with no account and no admin rights)
 python3 share.py
 ```
 
