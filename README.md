@@ -20,9 +20,10 @@ are no models, textures, libraries or build step.
   strokes shimmer. Planting plays a bottom-up grow-in. The garden itself is a fixed scene: it
   does not rotate.
 - **Sharing** - the picks and the signboard message live in the address itself
-  (`#g=6,16,29,60&s=hello`). **Share link** copies it and opens a panel that exposes the
-  endpoint and the full link, already selected for a manual copy, so the same garden replants
-  wherever it is opened, with no server and no account.
+  (`#g=6,16,29,60&s=hello`). **Share** in the top bar copies that link and opens a panel that
+  exposes the endpoint and the full link, already selected for a manual copy, so the same
+  garden replants wherever it is opened, with no server and no account. On a single flower it
+  first plants a garden around it, so even a first-time visitor has a link in one click.
 
 | Key | Action |
 | --- | --- |
@@ -62,6 +63,24 @@ static site (for example on GitHub Pages or any static host) and a shared link t
 same garden anywhere. The garden is rebuilt for the width of the window it is opened in, so a
 phone plants fewer, wider flowers than a desktop, around the same sign.
 
+### Sharing from your machine
+
+To share without hosting it anywhere, `share.py` serves the site and opens a Cloudflare
+quick tunnel, printing a public address:
+
+```sh
+python3 share.py
+```
+
+Open the printed `https://...trycloudflare.com` address, plant a garden and press **Share** -
+the copied link then works for anyone. No account is needed, only
+[cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
+on the PATH (`brew install cloudflared` on macOS).
+
+The address only lives while the script runs: closing it (Ctrl+C) or sleeping the laptop
+takes the garden offline, and every start gets a new address. For a link that stays up, host
+the repository as a static site instead.
+
 ## A note on weight
 
 All of the detail is points, and the flowers are heavy:
@@ -84,6 +103,7 @@ src/app.js        browsing, the index, picking and planting
 src/engine.js     the WebGL renderer, shader and camera framing
 src/flowers.js    the geometry of the one hundred flowers
 src/garden.js     the field: rows, depth and the glade around the sign
+share.py          serve the site and open a public tunnel to it
 screenshots/      the garden animation and the video
 ```
 

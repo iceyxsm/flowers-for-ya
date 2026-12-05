@@ -22,6 +22,7 @@ const el = {
   close: document.getElementById('closeBtn'),
   shuffle: document.getElementById('shuffleBtn'),
   gardenBtn: document.getElementById('gardenBtn'),
+  shareBtn: document.getElementById('shareBtn'),
   selectBar: document.getElementById('selectBar'),
   selCount: document.getElementById('selCount'),
   selClear: document.getElementById('selClear'),
@@ -57,6 +58,7 @@ const state = {
   selection: new Set(),
   mode: 'single',
   gardenKey: '',
+  autoShare: false,
 };
 
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -360,6 +362,25 @@ function copyGardenUrl(url, button, rest) {
   }
 }
 
+// a first-time visitor has no garden yet, so Share grows one around the
+// flower on screen and hands back its link in a single click
+const AUTO_SPREAD = [0, 37, 74, 11, 58, 23];
+
+function autoPicks(i) {
+  return [...new Set(AUTO_SPREAD.map(step => (i + step) % N))]
+    .slice(0, 6)
+    .sort((a, b) => a - b);
+}
+
+function autoShare() {
+  if (state.mode === 'garden') { shareGarden(); return; }
+  if (state.autoShare) return;
+  clearPicks();
+  for (const i of autoPicks(state.idx)) togglePick(i);
+  state.autoShare = true;
+  plantGarden();
+}
+
 function shareGarden() {
   if (state.mode !== 'garden') return;
   const url = currentShareUrl();
@@ -458,6 +479,10 @@ function plantGarden() {
       document.body.classList.add('garden');
       el.gardenNote.setAttribute('aria-hidden', 'false');
       showSign(true);
+      if (state.autoShare) {
+        state.autoShare = false;
+        shareGarden();
+      }
       const planted = geo.plants ?? ids.length;
       el.gardenCount.textContent = planted + ' planted \u00b7 ' + ids.length + (ids.length === 1 ? ' pick' : ' picks');
       document.title = 'Your garden \u2014 Flora';
@@ -474,6 +499,7 @@ function plantGarden() {
       state.growT = state.t;
     } catch (err) {
       console.error('garden failed', err);
+      state.autoShare = false;
       if (token === plantToken) el.selPlant.textContent = 'Try again';
     }
   }, 40);
@@ -498,6 +524,7 @@ el.indexBtn.addEventListener('click', openIndex);
 el.close.addEventListener('click', closeIndex);
 el.index.addEventListener('click', e => { if (e.target === el.index) closeIndex(); });
 el.gardenBtn.addEventListener('click', openGardenPicker);
+el.shareBtn.addEventListener('click', autoShare);
 el.gardenShare.addEventListener('click', shareGarden);
 el.shareCopy.addEventListener('click', () => {
   const url = el.shareUrl.value || currentShareUrl();
