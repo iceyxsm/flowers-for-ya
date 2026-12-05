@@ -286,6 +286,41 @@ body.garden .controls { transition: opacity 0.35s ease, visibility 0.35s; }
 .garden-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .garden-actions button { background: rgba(6, 6, 7, 0.4); backdrop-filter: blur(8px); }
 
+/* the link a garden travels in, laid out with its endpoint visible */
+.share { display: none; margin-top: 14px; }
+body.garden .share.on { display: block; }
+.share-label {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 7px;
+}
+.share-endpoint {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+  margin-bottom: 8px;
+}
+.share-row { display: flex; gap: 8px; align-items: stretch; max-width: min(64vw, 700px); }
+.share input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  background: rgba(6, 6, 7, 0.5);
+  border: 1px solid var(--line);
+  padding: 9px 11px;
+  backdrop-filter: blur(8px);
+}
+.share input:focus-visible { outline: none; border-color: var(--line-hot); }
+.share-row button { padding: 9px 12px; background: rgba(6, 6, 7, 0.4); backdrop-filter: blur(8px); }
+
 /* ---------- index overlay ---------- */
 
 .index {

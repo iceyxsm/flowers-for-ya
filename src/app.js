@@ -31,6 +31,11 @@ const el = {
   gardenEdit: document.getElementById('gardenEdit'),
   gardenShare: document.getElementById('gardenShare'),
   gardenBack: document.getElementById('gardenBack'),
+  shareBar: document.getElementById('shareBar'),
+  shareEndpoint: document.getElementById('shareEndpoint'),
+  shareUrl: document.getElementById('shareUrl'),
+  shareCopy: document.getElementById('shareCopy'),
+  shareClose: document.getElementById('shareClose'),
   sign: document.getElementById('gardenSign'),
   signText: document.getElementById('gardenSignText'),
   signInput: document.getElementById('signText'),
@@ -302,28 +307,39 @@ function shareLink(ids, text) {
   return location.href.split('#')[0] + '#' + gardenHash(ids, text);
 }
 
+function currentShareUrl() {
+  const ids = [...state.selection].sort((a, b) => a - b);
+  if (!ids.length) return '';
+  return shareLink(ids, el.signInput.value.trim());
+}
+
+// the panel exposes the link and its endpoint, so it can be copied by hand when
+// the clipboard is not available
+function syncShareBar(on, url = currentShareUrl()) {
+  const show = !!(on && url);
+  el.shareBar.classList.toggle('on', show);
+  el.shareBar.setAttribute('aria-hidden', String(!show));
+  if (!show) return;
+  el.shareEndpoint.textContent = url.split('#')[0];
+  el.shareUrl.value = url;
+}
+
 let shareTimer = 0;
 
-function shareGarden() {
-  if (state.mode !== 'garden' || el.gardenShare.dataset.busy) return;
-  const ids = [...state.selection].sort((a, b) => a - b);
-  if (!ids.length) return;
-  const url = shareLink(ids, el.signInput.value.trim());
-  el.gardenShare.dataset.busy = '1';
+function shareFlash(button, label, rest) {
+  button.textContent = label;
+  clearTimeout(shareTimer);
+  shareTimer = setTimeout(() => { button.textContent = rest; }, 2600);
+}
 
-  const flash = label => {
-    el.gardenShare.textContent = label;
-    clearTimeout(shareTimer);
-    shareTimer = setTimeout(() => {
-      el.gardenShare.textContent = 'Share link';
-      delete el.gardenShare.dataset.busy;
-    }, 2600);
+function copyGardenUrl(url, button, rest) {
+  const copied = () => shareFlash(button, 'Copied', rest);
+  const byHand = () => {
+    el.shareUrl.focus({ preventScroll: true });
+    el.shareUrl.select();
+    shareFlash(button, 'Select it', rest);
   };
-
-  // the address bar already holds this garden, so it is the last resort
-  const addressBar = () => flash('Link in the address bar');
-
-  const copyInPage = () => {
+  const inPage = () => {
     try {
       const box = document.createElement('textarea');
       box.value = url;
@@ -334,16 +350,24 @@ function shareGarden() {
       box.select();
       const ok = document.execCommand('copy');
       box.remove();
-      if (ok) flash('Link copied');
-      else addressBar();
-    } catch { addressBar(); }
+      if (ok) copied(); else byHand();
+    } catch { byHand(); }
   };
-
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => flash('Link copied'), copyInPage);
+    navigator.clipboard.writeText(url).then(copied, inPage);
   } else {
-    copyInPage();
+    inPage();
   }
+}
+
+function shareGarden() {
+  if (state.mode !== 'garden') return;
+  const url = currentShareUrl();
+  if (!url) return;
+  syncShareBar(true, url);
+  el.shareUrl.focus({ preventScroll: true });
+  el.shareUrl.select();
+  copyGardenUrl(url, el.gardenShare, 'Share link');
 }
 
 // the bed is composed for the frame's aspect, so a resize re-plants it
@@ -406,6 +430,7 @@ function exitGarden() {
   document.body.classList.remove('garden');
   el.gardenNote.setAttribute('aria-hidden', 'true');
   showSign(false);
+  syncShareBar(false);
   loadGeometry(state.idx);
   try { history.replaceState(null, '', '#' + (state.idx + 1)); } catch { /* noop */ }
 }
@@ -427,6 +452,7 @@ function plantGarden() {
       state.mode = 'garden';
       state.gardenKey = key;
       try { history.replaceState(null, '', '#' + gardenHash(ids, el.signInput.value.trim())); } catch { /* noop */ }
+      if (el.shareBar.classList.contains('on')) syncShareBar(true);
       closeIndex();
       setPlaying(false);
       document.body.classList.add('garden');
@@ -473,6 +499,11 @@ el.close.addEventListener('click', closeIndex);
 el.index.addEventListener('click', e => { if (e.target === el.index) closeIndex(); });
 el.gardenBtn.addEventListener('click', openGardenPicker);
 el.gardenShare.addEventListener('click', shareGarden);
+el.shareCopy.addEventListener('click', () => {
+  const url = el.shareUrl.value || currentShareUrl();
+  if (url) copyGardenUrl(url, el.shareCopy, 'Copy');
+});
+el.shareClose.addEventListener('click', () => syncShareBar(false));
 el.selClear.addEventListener('click', clearPicks);
 el.selPlant.addEventListener('click', plantGarden);
 el.gardenEdit.addEventListener('click', openGardenPicker);
@@ -539,8 +570,11 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && state.gridOpen) { e.preventDefault(); closeIndex(); return; }
   if (state.gridOpen) return;
   if (state.mode === 'garden') {
-    if (e.key === 'Escape') { e.preventDefault(); exitGarden(); }
-    else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); openGardenPicker(); }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (el.shareBar.classList.contains('on')) syncShareBar(false);
+      else exitGarden();
+    } else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); openGardenPicker(); }
     return;
   }
   if (e.key === 'ArrowRight') { e.preventDefault(); next(); }

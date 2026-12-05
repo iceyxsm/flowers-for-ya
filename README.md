@@ -20,7 +20,8 @@ are no models, textures, libraries or build step.
   strokes shimmer. Planting plays a bottom-up grow-in. The garden itself is a fixed scene: it
   does not rotate.
 - **Sharing** - the picks and the signboard message live in the address itself
-  (`#g=6,16,29,60&s=hello`), so **Share link** copies a URL that replants the same garden
+  (`#g=6,16,29,60&s=hello`). **Share link** copies it and opens a panel that exposes the
+  endpoint and the full link, already selected for a manual copy, so the same garden replants
   wherever it is opened, with no server and no account.
 
 | Key | Action |
