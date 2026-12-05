@@ -6,6 +6,29 @@ are no models, textures, libraries or build step.
 
 ![A garden of ten picks planted around a wooden signboard](screenshots/garden.gif)
 
+## Quick start
+
+```sh
+git clone https://github.com/iceyxsm/flowers-for-ya.git
+cd flowers-for-ya
+python3 share.py
+```
+
+One thing has to be installed first:
+[cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
+(`brew install cloudflared` on macOS). `share.py` serves the site and opens a public tunnel,
+printing an address like `https://...trycloudflare.com`. Open that address, plant a garden and
+press **Share** - the link it copies opens the same garden for anyone, with nothing installed
+on their side.
+
+To look at it locally without sharing, use a plain static server instead:
+
+```sh
+python3 -m http.server 5175
+```
+
+then open [http://localhost:5175/](http://localhost:5175/).
+
 ## What it does
 
 - **One hundred flowers** - 100 species, from Madonna Lily and Tiger Lily through tulips,
@@ -37,21 +60,17 @@ are no models, textures, libraries or build step.
 ## Running it
 
 The site is plain HTML, CSS and ES modules. There is nothing to install or build, but it needs
-to be served over HTTP - browsers will not load ES modules from a `file://` URL.
+to be served over HTTP - browsers will not load ES modules from a `file://` URL. Any static
+server works, for example:
 
 ```sh
-git clone https://github.com/iceyxsm/flowers-for-ya.git
-cd flowers-for-ya
 python3 -m http.server 5175
-```
-
-Then open [http://localhost:5175/](http://localhost:5175/) in a browser.
-
-Any other static server works just as well, for example:
-
-```sh
+# or
 npx serve .
 ```
+
+Then open [http://localhost:5175/](http://localhost:5175/) in a browser, or whichever port the
+server prints.
 
 A WebGL-capable browser is required. On machines without hardware acceleration (some virtual
 machines and remote desktops) the browser falls back to software rendering, which works but
@@ -65,21 +84,10 @@ phone plants fewer, wider flowers than a desktop, around the same sign.
 
 ### Sharing from your machine
 
-To share without hosting it anywhere, `share.py` serves the site and opens a Cloudflare
-quick tunnel, printing a public address:
-
-```sh
-python3 share.py
-```
-
-Open the printed `https://...trycloudflare.com` address, plant a garden and press **Share** -
-the copied link then works for anyone. No account is needed, only
-[cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
-on the PATH (`brew install cloudflared` on macOS).
-
-The address only lives while the script runs: closing it (Ctrl+C) or sleeping the laptop
-takes the garden offline, and every start gets a new address. For a link that stays up, host
-the repository as a static site instead.
+`python3 share.py` (see [Quick start](#quick-start)) needs no account and no configuration,
+but the address only lives while it runs: closing it (Ctrl+C) or sleeping the laptop takes the
+garden offline, and every start gets a new address. For a link that stays up, host the
+repository as a static site instead.
 
 ## A note on weight
 
