@@ -4,8 +4,6 @@ Flora is a small static site that draws one hundred different flowers as living 
 Each flower is generated in code, vertex by vertex, and moved by a single WebGL shader. There
 are no models, textures, libraries or build step.
 
-![The Madonna Lily in the single-flower viewer](screenshots/madonna-lily.png)
-
 ![A garden of ten picks planted around a wooden signboard](screenshots/garden.gif)
 
 ## What it does
@@ -76,7 +74,7 @@ src/app.js        browsing, the index, picking and planting
 src/engine.js     the WebGL renderer, shader and camera framing
 src/flowers.js    the geometry of the one hundred flowers
 src/garden.js     the field: rows, depth and the glade around the sign
-screenshots/      the stills, the garden animation and the video
+screenshots/      the garden animation and the video
 ```
 
 The garden animation is also available as a video: [screenshots/garden.mp4](screenshots/garden.mp4).
