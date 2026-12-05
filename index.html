@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flora — 100 Point-Cloud Flowers</title>
+<meta name="description" content="One hundred different flowers, each drawn as a living point cloud and animated by the same flow field.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="brand"><b>FLORA</b><span class="sep">·</span><span>one hundred flowers</span></div>
+  <nav class="topnav">
+    <button id="gardenBtn" type="button">Garden</button>
+    <button id="shuffleBtn" type="button">Random</button>
+    <button id="indexBtn" type="button">Index</button>
+  </nav>
+</header>
+
+<div class="species" id="species">
+  <div class="no" id="no">No. 001 <span>/ 100</span></div>
+  <h1 id="name">Madonna Lily</h1>
+  <div class="latin"><em id="latin">Lilium candidum</em><span class="dot">·</span><span id="family">Liliaceae</span></div>
+</div>
+
+<div class="controls">
+  <div class="nav">
+    <button id="prevBtn" type="button" aria-label="Previous flower" class="round">&#8592;</button>
+    <button id="playBtn" type="button" aria-label="Autoplay" class="round" title="Autoplay (space)">&#9654;</button>
+    <button id="nextBtn" type="button" aria-label="Next flower" class="round">&#8594;</button>
+  </div>
+  <div class="hint">drag to rotate <span>·</span> &#8592; &#8594; browse <span>·</span> space autoplay <span>·</span> G index</div>
+</div>
+
+<div class="progress"><i id="progressBar"></i></div>
+
+<div class="index" id="indexOverlay" aria-hidden="true">
+  <div class="index-inner">
+    <div class="index-head">
+      <div>
+        <div class="eyebrow">The garden</div>
+        <h2>One hundred flowers</h2>
+      </div>
+      <button id="closeBtn" type="button" class="round" aria-label="Close index">&#10005;</button>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="selectbar" id="selectBar" aria-hidden="true">
+      <div class="selectbar-info">
+        <span class="selectbar-count" id="selCount">0 flowers</span>
+        <span class="selectbar-hint">Tap flowers to plant them &middot; up to twelve</span>
+      </div>
+      <div class="selectbar-sign">
+        <label for="signText">Signboard</label>
+        <input id="signText" type="text" maxlength="60" placeholder="type a message\u2026" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="selectbar-actions">
+        <button id="selClear" type="button">Clear</button>
+        <button id="selPlant" type="button" class="primary" disabled>Plant garden</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sign" id="gardenSign" aria-hidden="true"><span id="gardenSignText"></span></div>
+
+<div class="garden-note" id="gardenNote" aria-hidden="true">
+  <div class="eyebrow">In bloom</div>
+  <h1>Your garden</h1>
+  <div class="latin">
+    <span id="gardenCount">6 flowers</span>
+    <span class="dot">·</span>
+    <span>planted edge to edge</span>
+  </div>
+  <div class="garden-actions">
+    <button id="gardenEdit" type="button">Edit flowers</button>
+    <button id="gardenBack" type="button">Back to flower</button>
+  </div>
+</div>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
